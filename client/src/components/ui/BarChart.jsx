@@ -5,8 +5,23 @@
   danger: 'bg-rose-500',
 };
 
-export function BarChart({ items = [], tone = 'brand', className = '' }) {
-  const max = Math.max(1, ...items.map((i) => i.value));
+export function BarChart({
+  items = [],
+  maxValue,
+  tone = 'brand',
+  emptyMessage = 'No chart data available.',
+  onBarClick,
+  className = '',
+}) {
+  if (!items.length) {
+    return (
+      <p className="text-sm text-slate-500 dark:text-slate-400 py-6 text-center">
+        {emptyMessage}
+      </p>
+    );
+  }
+
+  const max = maxValue || Math.max(1, ...items.map((i) => i.value));
 
   return (
     <div className={`space-y-3 ${className}`} role="list">
@@ -15,10 +30,17 @@ export function BarChart({ items = [], tone = 'brand', className = '' }) {
         const barCls = BAR_TONES[item.tone || tone] || BAR_TONES.brand;
 
         return (
-          <div key={item.label} role="listitem" className="space-y-1">
-            <div className="flex items-center justify-between text-xs font-medium">
-              <span className="text-slate-700 dark:text-slate-300 truncate">{item.label}</span>
-              <span className="font-mono text-slate-600 dark:text-slate-400">
+          <div
+            key={item.label}
+            role="listitem"
+            onClick={onBarClick ? () => onBarClick(item) : undefined}
+            className={`space-y-1 ${onBarClick ? 'cursor-pointer group' : ''}`}
+          >
+            <div className="flex items-center justify-between text-xs font-medium gap-3">
+              <span className="text-slate-700 dark:text-slate-300 truncate group-hover:text-brand-600 dark:group-hover:text-brand-400">
+                {item.label}
+              </span>
+              <span className="font-mono text-slate-600 dark:text-slate-400 shrink-0">
                 {item.valueLabel ?? item.value}
               </span>
             </div>
