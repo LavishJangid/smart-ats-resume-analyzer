@@ -1,8 +1,9 @@
 ﻿import { Router } from 'express';
 import { userModel } from '../models/userModel.js';
-import { hashPassword, signToken } from '../utils/crypto.js';
+import { hashPassword, signToken, verifyPassword } from '../utils/crypto.js';
 import { requireFields } from '../middleware/validate.js';
-import { ValidationError } from '../utils/errors.js';
+import { requireAuth } from '../middleware/auth.js';
+import { UnauthorizedError, ValidationError } from '../utils/errors.js';
 
 const router = Router();
 
@@ -21,6 +22,36 @@ router.post('/register', async (req, res, next) => {
     const user = userModel.create({ name, email, passwordHash, targetRole });
     const token = signToken({ id: user.id, email: user.email, name: user.name });
     res.status(201).json({ user, token });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/login', async (req, res, next) => {
+  try {
+    requireFields(req.body, ['email', 'password']);
+    const { email, password } = req.body;
+    const record = userModel.findByEmail(email);
+    if (!record) {
+      throw new UnauthorizedError('Invalid email or password');
+    }
+    const valid = await verifyPassword(password, record.password_hash);
+    if (!valid) {
+      throw new UnauthorizedError('Invalid email or password');
+    }
+    const user = userModel.findById(record.id);
+    const token = signToken({ id: user.id, email: user.email, name: user.name });
+    res.json({ user, token });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/me', requireAuth, (req, res, next) => {
+  try {
+    const user = userModel.findById(req.user.id);
+    if (!user) throw new UnauthorizedError('User account not found');
+    res.json({ user });
   } catch (err) {
     next(err);
   }
