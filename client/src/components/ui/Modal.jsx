@@ -1,4 +1,5 @@
-﻿import { X } from 'lucide-react';
+﻿import { useEffect } from 'react';
+import { X } from 'lucide-react';
 
 const SIZES = {
   sm: 'max-w-md',
@@ -7,7 +8,26 @@ const SIZES = {
   xl: 'max-w-4xl',
 };
 
-export function Modal({ isOpen, onClose, title, size = 'md', children, footer }) {
+export function Modal({
+  isOpen,
+  onClose,
+  title,
+  subtitle,
+  size = 'md',
+  closeOnBackdrop = true,
+  children,
+  footer,
+  className = '',
+}) {
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
   const sizeCls = SIZES[size] || SIZES.md;
 
@@ -20,18 +40,21 @@ export function Modal({ isOpen, onClose, title, size = 'md', children, footer })
     >
       <div
         className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
-        onClick={onClose}
+        onClick={closeOnBackdrop ? onClose : undefined}
         aria-hidden="true"
       />
       <div
-        className={`relative z-10 w-full ${sizeCls} rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl animate-slide-up overflow-hidden`}
+        className={`relative z-10 w-full ${sizeCls} rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl animate-slide-up overflow-hidden ${className}`}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-          {title ? (
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{title}</h2>
-          ) : (
-            <span />
-          )}
+        <div className="flex items-start justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 gap-4">
+          <div>
+            {title ? (
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{title}</h2>
+            ) : null}
+            {subtitle ? (
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>
+            ) : null}
+          </div>
           <button
             type="button"
             onClick={onClose}
