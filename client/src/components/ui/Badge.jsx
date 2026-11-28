@@ -6,20 +6,40 @@
   danger: 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200 dark:border-rose-800',
 };
 
+const DOT_COLORS = {
+  neutral: 'bg-slate-500',
+  brand: 'bg-brand-500',
+  success: 'bg-emerald-500',
+  warning: 'bg-amber-500',
+  danger: 'bg-rose-500',
+};
+
 const SIZES = {
   sm: 'px-2 py-0.5 text-[11px]',
   md: 'px-2.5 py-0.5 text-xs',
   lg: 'px-3 py-1 text-sm',
 };
 
-export function Badge({ children, variant = 'neutral', size = 'md', className = '' }) {
+export function Badge({
+  children,
+  variant = 'neutral',
+  size = 'md',
+  dot = false,
+  icon: Icon,
+  className = '',
+  ...rest
+}) {
   const variantCls = VARIANTS[variant] || VARIANTS.neutral;
   const sizeCls = SIZES[size] || SIZES.md;
+  const dotCls = DOT_COLORS[variant] || DOT_COLORS.neutral;
 
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full font-medium whitespace-nowrap ${variantCls} ${sizeCls} ${className}`}
+      {...rest}
     >
+      {dot ? <span className={`h-1.5 w-1.5 rounded-full ${dotCls}`} aria-hidden="true" /> : null}
+      {Icon ? <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
       {children}
     </span>
   );
