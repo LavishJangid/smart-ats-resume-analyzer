@@ -1,4 +1,4 @@
-﻿import { Info, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
+﻿import { Info, CheckCircle2, AlertTriangle, XCircle, X } from 'lucide-react';
 
 const VARIANTS = {
   info: {
@@ -23,7 +23,14 @@ const VARIANTS = {
   },
 };
 
-export function Alert({ title, children, variant = 'info', className = '' }) {
+export function Alert({
+  title,
+  children,
+  variant = 'info',
+  onDismiss,
+  action,
+  className = '',
+}) {
   const cfg = VARIANTS[variant] || VARIANTS.info;
   const Icon = cfg.icon;
 
@@ -37,7 +44,18 @@ export function Alert({ title, children, variant = 'info', className = '' }) {
       <div className="flex-1 min-w-0">
         {title ? <p className="font-semibold">{title}</p> : null}
         {children ? <div className="mt-0.5 text-xs opacity-90">{children}</div> : null}
+        {action ? <div className="mt-2">{action}</div> : null}
       </div>
+      {onDismiss ? (
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Dismiss alert"
+          className="rounded-lg p-1 opacity-70 hover:opacity-100 transition-opacity"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      ) : null}
     </div>
   );
 }
