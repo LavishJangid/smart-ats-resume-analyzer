@@ -1,27 +1,44 @@
-﻿import { useState } from 'react';
+﻿import { useId, useState } from 'react';
 import { X } from 'lucide-react';
 
 export function ChipInput({
+  id,
   label,
   values = [],
   onChange,
-  placeholder = 'Type skill and press Enter...',
+  maxItems = 30,
+  placeholder = 'Type skill and press Enter or comma...',
+  hint = '',
   className = '',
 }) {
+  const generatedId = useId();
+  const inputId = id || generatedId;
   const [draft, setDraft] = useState('');
 
-  const addValue = () => {
-    const trimmed = draft.trim();
-    if (trimmed && !values.includes(trimmed)) {
-      onChange?.([...values, trimmed]);
+  const addValue = (raw) => {
+    const parts = (raw ?? draft)
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (!parts.length) return;
+    const next = [...values];
+    for (const part of parts) {
+      if (next.length >= maxItems) break;
+      if (!next.some((v) => v.toLowerCase() === part.toLowerCase())) {
+        next.push(part);
+      }
     }
+    onChange?.(next);
     setDraft('');
   };
 
   return (
     <div className={`w-full ${className}`}>
       {label ? (
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+        <label
+          htmlFor={inputId}
+          className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
+        >
           {label}
         </label>
       ) : null}
@@ -43,18 +60,29 @@ export function ChipInput({
           </span>
         ))}
         <input
+          id={inputId}
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          disabled={values.length >= maxItems}
+          onChange={(e) => {
+            if (e.target.value.includes(',')) {
+              addValue(e.target.value);
+            } else {
+              setDraft(e.target.value);
+            }
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
               addValue();
+            } else if (e.key === 'Backspace' && !draft && values.length) {
+              onChange?.(values.slice(0, -1));
             }
           }}
-          placeholder={placeholder}
-          className="flex-1 min-w-[140px] bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
+          placeholder={values.length >= maxItems ? `Maximum ${maxItems} items` : placeholder}
+          className="flex-1 min-w-[140px] bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none disabled:cursor-not-allowed"
         />
       </div>
+      {hint ? <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{hint}</p> : null}
     </div>
   );
 }
