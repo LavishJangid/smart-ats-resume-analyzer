@@ -1,0 +1,25 @@
+﻿:root {
+  --surface: 255 255 255;
+  --surface-muted: 248 250 252;
+  --surface-elevated: 255 255 255;
+  --border-subtle: 226 232 240;
+  --text-primary: 15 23 42;
+  --text-secondary: 71 85 105;
+  --accent-primary: 79 70 229;
+  --accent-success: 16 185 129;
+  --accent-warning: 245 158 11;
+  --accent-danger: 244 63 94;
+}
+
+.dark {
+  --surface: 15 23 42;
+  --surface-muted: 2 6 23;
+  --surface-elevated: 30 41 59;
+  --border-subtle: 51 65 85;
+  --text-primary: 248 250 252;
+  --text-secondary: 148 163 184;
+  --accent-primary: 129 140 248;
+  --accent-success: 52 211 153;
+  --accent-warning: 251 191 36;
+  --accent-danger: 251 113 133;
+}
