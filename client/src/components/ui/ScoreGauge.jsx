@@ -1,20 +1,48 @@
-﻿function getScoreColor(score) {
-  if (score >= 80) return { stroke: 'text-emerald-500', text: 'text-emerald-600 dark:text-emerald-400', label: 'Excellent' };
-  if (score >= 60) return { stroke: 'text-amber-500', text: 'text-amber-600 dark:text-amber-400', label: 'Good Fit' };
-  return { stroke: 'text-rose-500', text: 'text-rose-600 dark:text-rose-400', label: 'Needs Work' };
+﻿function getScoreMeta(score) {
+  if (score >= 80) {
+    return {
+      stroke: 'text-emerald-500',
+      text: 'text-emerald-600 dark:text-emerald-400',
+      verdict: 'Strong Match',
+    };
+  }
+  if (score >= 60) {
+    return {
+      stroke: 'text-amber-500',
+      text: 'text-amber-600 dark:text-amber-400',
+      verdict: 'Moderate Fit',
+    };
+  }
+  return {
+    stroke: 'text-rose-500',
+    text: 'text-rose-600 dark:text-rose-400',
+    verdict: 'Low Match',
+  };
 }
 
-export function ScoreGauge({ score = 0, label = 'ATS Match', size = 152 }) {
-  const clamped = Math.min(100, Math.max(0, Math.round(score)));
-  const strokeWidth = 12;
+export function ScoreGauge({
+  score = 0,
+  label = 'ATS Match',
+  sublabel,
+  size = 152,
+  strokeWidth = 12,
+  showVerdict = true,
+  className = '',
+}) {
+  const clamped = Number.isFinite(Number(score))
+    ? Math.min(100, Math.max(0, Math.round(Number(score))))
+    : 0;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (clamped / 100) * circumference;
-  const palette = getScoreColor(clamped);
+  const palette = getScoreMeta(clamped);
 
   return (
-    <div className="inline-flex flex-col items-center gap-2">
-      <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
+    <div className={`inline-flex flex-col items-center gap-2 ${className}`}>
+      <div
+        className="relative inline-flex items-center justify-center"
+        style={{ width: size, height: size }}
+      >
         <svg
           width={size}
           height={size}
@@ -45,17 +73,23 @@ export function ScoreGauge({ score = 0, label = 'ATS Match', size = 152 }) {
             stroke="currentColor"
           />
         </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className={`text-3xl font-extrabold font-mono tracking-tight ${palette.text}`}>
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
+          <span
+            className={`font-extrabold font-mono tracking-tight ${
+              size < 110 ? 'text-xl' : 'text-3xl'
+            } ${palette.text}`}
+          >
             {clamped}%
           </span>
-          <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            {palette.label}
-          </span>
+          {showVerdict ? (
+            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {sublabel || palette.verdict}
+            </span>
+          ) : null}
         </div>
       </div>
       {label ? (
-        <span className="text-xs font-medium text-slate-600 dark:text-slate-400">{label}</span>
+        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">{label}</span>
       ) : null}
     </div>
   );
