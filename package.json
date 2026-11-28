@@ -1,0 +1,17 @@
+﻿{
+  "name": "smart-ats-resume-analyzer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Enterprise-grade Smart ATS & Resume Optimization SaaS Platform",
+  "scripts": {
+    "dev:client": "npm --prefix client run dev",
+    "dev:server": "npm --prefix server run dev",
+    "build": "npm --prefix client run build",
+    "lint": "npm --prefix client run lint && npm --prefix server run lint",
+    "test:client": "npm --prefix client run test",
+    "test:server": "npm --prefix server run test",
+    "test": "npm run test:server && npm run test:client"
+  },
+  "author": "Lavish Jangid <Lavishjangid682@gmail.com>",
+  "license": "MIT"
+}
