@@ -57,4 +57,24 @@ router.get('/me', requireAuth, (req, res, next) => {
   }
 });
 
+router.patch('/profile', requireAuth, async (req, res, next) => {
+  try {
+    const { name, targetRole, newPassword } = req.body || {};
+    if (newPassword !== undefined) {
+      if (String(newPassword).length < 6) {
+        throw new ValidationError('New password must be at least 6 characters long');
+      }
+      const hash = await hashPassword(newPassword);
+      userModel.updatePassword(req.user.id, hash);
+    }
+    const user = userModel.updateProfile(req.user.id, {
+      name: name?.trim() || null,
+      targetRole: targetRole !== undefined ? String(targetRole).trim() : null,
+    });
+    res.json({ user });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;
