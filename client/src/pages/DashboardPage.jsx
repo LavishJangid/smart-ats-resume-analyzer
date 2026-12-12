@@ -1,28 +1,36 @@
 ﻿import { useCallback, useEffect, useState } from 'react';
-import { FileSearch, Award, Briefcase, TrendingUp } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { FileSearch, Award, Briefcase, TrendingUp, Sparkles, Zap } from 'lucide-react';
 import {
   Alert,
   Badge,
   BarChart,
+  Button,
   Card,
   CardBody,
   CardHeader,
   CardTitle,
   DataTable,
+  EmptyState,
   ScoreGauge,
   Skeleton,
   StatCard,
   TrendChart,
 } from '../components/ui';
-import { analyticsApi, scansApi } from '../services';
+import { analyticsApi, demoApi, scansApi } from '../services';
+import { useToast } from '../hooks/useToast';
+import { ROUTES } from '../constants/routes';
 import { formatDate, getScoreVariant } from '../utils/formatters';
 
 export default function DashboardPage() {
+  const navigate = useNavigate();
+  const { notify } = useToast();
   const [overview, setOverview] = useState(null);
   const [trends, setTrends] = useState([]);
   const [skillGaps, setSkillGaps] = useState({ topMissing: [], topMatched: [] });
   const [recentScans, setRecentScans] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [seeding, setSeeding] = useState(false);
   const [error, setError] = useState('');
 
   const loadDashboard = useCallback(async () => {
@@ -49,6 +57,23 @@ export default function DashboardPage() {
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
+
+  const handleSeedDemo = async () => {
+    setSeeding(true);
+    try {
+      await demoApi.seed();
+      notify({
+        variant: 'success',
+        title: 'Sample workspace loaded',
+        message: 'Added sample resume, JD, scan history, and job applications.',
+      });
+      await loadDashboard();
+    } catch (err) {
+      notify({ variant: 'error', title: 'Seed failed', message: err.message });
+    } finally {
+      setSeeding(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -95,6 +120,25 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       {error ? <Alert variant="danger" title="Unable to load dashboard">{error}</Alert> : null}
+
+      {overview?.totalScans === 0 ? (
+        <EmptyState
+          icon={Sparkles}
+          title="Welcome to TalentPulse Smart ATS"
+          description="Run your first resume compatibility scan against a job description or load sample enterprise data to explore analytics."
+          action={
+            <Button leftIcon={Zap} onClick={() => navigate(ROUTES.SCANNER)}>
+              Launch Resume Scanner
+            </Button>
+          }
+          secondaryAction={
+            <Button variant="outline" loading={seeding} onClick={handleSeedDemo}>
+              Load Sample Workspace
+            </Button>
+          }
+        />
+      ) : null}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
           label="Average ATS Score"
@@ -158,7 +202,14 @@ export default function DashboardPage() {
           </CardBody>
         </Card>
         <Card>
-          <CardHeader subtitle="Latest ATS audit history">
+          <CardHeader
+            subtitle="Latest ATS audit history"
+            action={
+              <Button variant="ghost" size="sm" onClick={() => navigate(ROUTES.ANALYTICS)}>
+                View All
+              </Button>
+            }
+          >
             <CardTitle>Recent Scans</CardTitle>
           </CardHeader>
           <CardBody padding="none">
