@@ -1,5 +1,8 @@
 ﻿import { useState } from 'react';
+import { CheckCircle2, XCircle } from 'lucide-react';
 import {
+  Alert,
+  Badge,
   Card,
   CardBody,
   CardHeader,
@@ -114,6 +117,59 @@ export function ScanReportView({ analysis, resumeTitle, jdTitle }) {
           </CardHeader>
           <CardBody>
             <ComparisonTable rows={analysis.comparisonRows || []} filter={tableFilter} />
+          </CardBody>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader subtitle="Automated structural and parser hygiene checks">
+            <CardTitle>ATS Formatting Diagnostics</CardTitle>
+          </CardHeader>
+          <CardBody className="space-y-3">
+            {(analysis.metrics?.formattingChecks || []).map((chk) => (
+              <div
+                key={chk.id}
+                className="flex items-center justify-between rounded-xl border border-slate-100 dark:border-slate-800 px-3.5 py-2.5 text-sm"
+              >
+                <span className="text-slate-700 dark:text-slate-300">{chk.label}</span>
+                {chk.passed ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+                ) : (
+                  <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
+                )}
+              </div>
+            ))}
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader subtitle="Prioritized changes to improve ATS score">
+            <CardTitle>Optimization Recommendations</CardTitle>
+          </CardHeader>
+          <CardBody className="space-y-3">
+            {analysis.suggestions?.length ? (
+              analysis.suggestions.map((sug, idx) => (
+                <Alert
+                  key={idx}
+                  variant={sug.priority === 'high' ? 'danger' : sug.priority === 'medium' ? 'warning' : 'info'}
+                  title={
+                    <span className="flex items-center gap-2">
+                      <span>{sug.title}</span>
+                      <Badge size="sm" variant={sug.priority === 'high' ? 'danger' : 'warning'}>
+                        {sug.priority}
+                      </Badge>
+                    </span>
+                  }
+                >
+                  {sug.description}
+                </Alert>
+              ))
+            ) : (
+              <Alert variant="success" title="Excellent ATS Readiness">
+                Your resume passes all major ATS structural and keyword checks!
+              </Alert>
+            )}
           </CardBody>
         </Card>
       </div>
