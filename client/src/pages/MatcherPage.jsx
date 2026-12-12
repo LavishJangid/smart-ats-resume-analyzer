@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
   ComparisonTable,
+  ConfirmDialog,
   EmptyState,
   ScoreGauge,
   Skeleton,
@@ -31,6 +32,7 @@ export default function MatcherPage() {
   const [filter, setFilter] = useState('all');
   const [resumeModalOpen, setResumeModalOpen] = useState(false);
   const [jdModalOpen, setJdModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -78,6 +80,26 @@ export default function MatcherPage() {
       notify({ variant: 'error', title: 'Error', message: err.message });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteConfirmed = async () => {
+    if (!deleteTarget) return;
+    try {
+      if (deleteTarget.type === 'resume') {
+        await resumesApi.remove(deleteTarget.id);
+        setResumes((prev) => prev.filter((r) => r.id !== deleteTarget.id));
+        if (selectedResumeId === deleteTarget.id) setSelectedResumeId(null);
+      } else {
+        await jdsApi.remove(deleteTarget.id);
+        setJds((prev) => prev.filter((j) => j.id !== deleteTarget.id));
+        if (selectedJdId === deleteTarget.id) setSelectedJdId(null);
+      }
+      notify({ variant: 'info', title: 'Deleted', message: `Removed "${deleteTarget.title}".` });
+    } catch (err) {
+      notify({ variant: 'error', title: 'Delete failed', message: err.message });
+    } finally {
+      setDeleteTarget(null);
     }
   };
 
@@ -148,9 +170,22 @@ export default function MatcherPage() {
                     <p className="text-sm font-semibold truncate">{r.title}</p>
                     <p className="text-xs text-slate-500">{r.wordCount} words · {r.parsed?.skills?.length || 0} skills</p>
                   </div>
-                  <Badge variant={selectedResumeId === r.id ? 'brand' : 'neutral'} size="sm">
-                    {selectedResumeId === r.id ? 'Selected' : 'Select'}
-                  </Badge>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Badge variant={selectedResumeId === r.id ? 'brand' : 'neutral'} size="sm">
+                      {selectedResumeId === r.id ? 'Selected' : 'Select'}
+                    </Badge>
+                    <button
+                      type="button"
+                      aria-label={`Delete ${r.title}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteTarget({ type: 'resume', id: r.id, title: r.title });
+                      }}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))
             ) : (
@@ -182,9 +217,22 @@ export default function MatcherPage() {
                     <p className="text-sm font-semibold truncate">{j.title}</p>
                     <p className="text-xs text-slate-500">{j.company || 'General'} · {j.extractedSkills?.length || 0} extracted skills</p>
                   </div>
-                  <Badge variant={selectedJdId === j.id ? 'brand' : 'neutral'} size="sm">
-                    {selectedJdId === j.id ? 'Selected' : 'Select'}
-                  </Badge>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Badge variant={selectedJdId === j.id ? 'brand' : 'neutral'} size="sm">
+                      {selectedJdId === j.id ? 'Selected' : 'Select'}
+                    </Badge>
+                    <button
+                      type="button"
+                      aria-label={`Delete ${j.title}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteTarget({ type: 'jd', id: j.id, title: j.title });
+                      }}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))
             ) : (
@@ -230,7 +278,14 @@ export default function MatcherPage() {
 
       <ResumeFormModal isOpen={resumeModalOpen} onClose={() => setResumeModalOpen(false)} onSubmit={handleCreateResume} loading={saving} />
       <JdFormModal isOpen={jdModalOpen} onClose={() => setJdModalOpen(false)} onSubmit={handleCreateJd} loading={saving} />
-      <span className="hidden"><Trash2 /></span>
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteConfirmed}
+        title="Delete Saved Item"
+        message={`Are you sure you want to delete "${deleteTarget?.title}"?`}
+        confirmLabel="Delete"
+      />
     </div>
   );
 }
