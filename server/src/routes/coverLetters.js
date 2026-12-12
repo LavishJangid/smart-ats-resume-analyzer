@@ -1,8 +1,9 @@
 ﻿import { Router } from 'express';
 import { optionalAuth } from '../middleware/auth.js';
-import { requireFields } from '../middleware/validate.js';
+import { parsePositiveInt, requireFields } from '../middleware/validate.js';
 import { generateCoverLetter } from '../nlp/coverLetterGenerator.js';
 import { coverLetterModel } from '../models/coverLetterModel.js';
+import { NotFoundError } from '../utils/errors.js';
 import { sanitizeText } from '../utils/sanitizers.js';
 
 const router = Router();
@@ -46,6 +47,17 @@ router.post('/', (req, res, next) => {
       content: sanitizeText(req.body.content, 50000),
     });
     res.status(201).json({ coverLetter });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/:id', (req, res, next) => {
+  try {
+    const id = parsePositiveInt(req.params.id, 'cover letter id');
+    const removed = coverLetterModel.remove(id, req.user?.id ?? null);
+    if (!removed) throw new NotFoundError('Cover letter not found');
+    res.json({ deleted: true, id });
   } catch (err) {
     next(err);
   }
