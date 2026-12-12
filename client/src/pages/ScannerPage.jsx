@@ -1,8 +1,10 @@
 ﻿import { useEffect, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Download, Printer, Save } from 'lucide-react';
 import { Button, Card, CardBody, CardHeader, CardTitle, FileDropzone, Input, Select, Textarea } from '../components/ui';
+import { ScanReportView } from '../components/scanner/ScanReportView';
 import { jdsApi, resumesApi, scansApi } from '../services';
 import { useToast } from '../hooks/useToast';
+import { buildMarkdownReport, downloadTextFile, triggerPdfPrint } from '../utils/exportReport';
 import { validateScanInputs } from '../utils/validators';
 
 export default function ScannerPage() {
@@ -17,6 +19,7 @@ export default function ScannerPage() {
   const [savedJds, setSavedJds] = useState([]);
   const [errors, setErrors] = useState({});
   const [analyzing, setAnalyzing] = useState(false);
+  const [savingResume, setSavingResume] = useState(false);
   const [analysis, setAnalysis] = useState(null);
 
   useEffect(() => {
@@ -27,6 +30,23 @@ export default function ScannerPage() {
       })
       .catch(() => {});
   }, []);
+
+  const handleSaveResume = async () => {
+    if (resumeText.trim().length < 20) {
+      notify({ variant: 'warning', title: 'Resume too short', message: 'Paste or upload resume text before saving.' });
+      return;
+    }
+    setSavingResume(true);
+    try {
+      const res = await resumesApi.create({ title: resumeTitle, rawText: resumeText, fileName, fileType });
+      setSavedResumes((prev) => [res.resume, ...prev]);
+      notify({ variant: 'success', title: 'Resume Saved', message: `Saved "${res.resume.title}" to library.` });
+    } catch (err) {
+      notify({ variant: 'error', title: 'Save failed', message: err.message });
+    } finally {
+      setSavingResume(false);
+    }
+  };
 
   const handleAnalyze = async () => {
     const nextErrors = validateScanInputs({ resumeText, jdText });
@@ -56,6 +76,13 @@ export default function ScannerPage() {
     }
   };
 
+  const handleExportMarkdown = () => {
+    if (!analysis) return;
+    const md = buildMarkdownReport(analysis, { resumeTitle, jdTitle });
+    downloadTextFile(`ats-report-${Date.now()}.md`, md);
+    notify({ variant: 'info', title: 'Report Downloaded', message: 'Saved Markdown ATS report.' });
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 no-print">
@@ -65,9 +92,24 @@ export default function ScannerPage() {
             Analyze keyword coverage, action verb density, and ATS formatting safety.
           </p>
         </div>
-        <Button leftIcon={Sparkles} loading={analyzing} onClick={handleAnalyze}>
-          Run ATS Analysis
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" leftIcon={Save} loading={savingResume} onClick={handleSaveResume}>
+            Save Resume
+          </Button>
+          {analysis ? (
+            <>
+              <Button variant="outline" size="sm" leftIcon={Download} onClick={handleExportMarkdown}>
+                Export .MD
+              </Button>
+              <Button variant="outline" size="sm" leftIcon={Printer} onClick={triggerPdfPrint}>
+                Print PDF
+              </Button>
+            </>
+          ) : null}
+          <Button leftIcon={Sparkles} loading={analyzing} onClick={handleAnalyze}>
+            Run ATS Analysis
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 no-print">
@@ -154,7 +196,8 @@ export default function ScannerPage() {
           </CardBody>
         </Card>
       </div>
-      {analysis ? <div className="text-xs text-slate-400">Score: {analysis.overallScore}%</div> : null}
+
+      <ScanReportView analysis={analysis} resumeTitle={resumeTitle} jdTitle={jdTitle} />
     </div>
   );
 }
