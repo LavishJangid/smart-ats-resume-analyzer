@@ -1,12 +1,16 @@
 ﻿import { useState } from 'react';
 import { Mail, Lock, User, Briefcase } from 'lucide-react';
-import { Button, Card, CardBody, CardHeader, CardTitle, Input, Tabs } from '../components/ui';
+import { Alert, Button, Card, CardBody, CardHeader, CardTitle, Input, Tabs } from '../components/ui';
+import { useAuth } from '../hooks/useAuth';
 import { isValidEmail } from '../utils/validators';
 
 export default function AuthPage() {
+  const { login, register } = useAuth();
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', password: '', targetRole: '' });
   const [errors, setErrors] = useState({});
+  const [apiError, setApiError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const validate = () => {
     const next = {};
@@ -17,9 +21,22 @@ export default function AuthPage() {
     return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    validate();
+    setApiError('');
+    if (!validate()) return;
+    setSubmitting(true);
+    try {
+      if (mode === 'login') {
+        await login({ email: form.email, password: form.password });
+      } else {
+        await register(form);
+      }
+    } catch (err) {
+      setApiError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -34,12 +51,14 @@ export default function AuthPage() {
             onChange={(val) => {
               setMode(val);
               setErrors({});
+              setApiError('');
             }}
             tabs={[
               { id: 'login', label: 'Sign In' },
               { id: 'register', label: 'Create Account' },
             ]}
           />
+          {apiError ? <Alert variant="danger" title="Authentication failed">{apiError}</Alert> : null}
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === 'register' ? (
               <>
@@ -78,7 +97,7 @@ export default function AuthPage() {
               error={errors.password}
               placeholder="••••••••"
             />
-            <Button type="submit" fullWidth>
+            <Button type="submit" loading={submitting} fullWidth>
               {mode === 'login' ? 'Sign In' : 'Create Account'}
             </Button>
           </form>
