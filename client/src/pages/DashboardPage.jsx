@@ -2,17 +2,20 @@
 import { FileSearch, Award, Briefcase, TrendingUp } from 'lucide-react';
 import {
   Alert,
+  Badge,
   BarChart,
   Card,
   CardBody,
   CardHeader,
   CardTitle,
+  DataTable,
   ScoreGauge,
   Skeleton,
   StatCard,
   TrendChart,
 } from '../components/ui';
 import { analyticsApi, scansApi } from '../services';
+import { formatDate, getScoreVariant } from '../utils/formatters';
 
 export default function DashboardPage() {
   const [overview, setOverview] = useState(null);
@@ -68,6 +71,26 @@ export default function DashboardPage() {
     valueLabel: `${item.count} scans`,
     tone: 'danger',
   }));
+
+  const scanColumns = [
+    { key: 'resumeTitle', label: 'Resume', sortable: true },
+    { key: 'jdTitle', label: 'Target Role', sortable: true },
+    {
+      key: 'overallScore',
+      label: 'ATS Score',
+      sortable: true,
+      render: (row) => (
+        <Badge variant={getScoreVariant(row.overallScore)} dot>
+          {row.overallScore}%
+        </Badge>
+      ),
+    },
+    {
+      key: 'createdAt',
+      label: 'Scanned',
+      render: (row) => <span className="text-xs text-slate-500">{formatDate(row.createdAt)}</span>,
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -125,14 +148,29 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader subtitle="Most frequently missing skills across your job descriptions">
-          <CardTitle>Top Skill Gaps</CardTitle>
-        </CardHeader>
-        <CardBody>
-          <BarChart items={gapBars} emptyMessage="No missing skill gaps recorded yet." />
-        </CardBody>
-      </Card>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader subtitle="Most frequently missing skills across your job descriptions">
+            <CardTitle>Top Skill Gaps</CardTitle>
+          </CardHeader>
+          <CardBody>
+            <BarChart items={gapBars} emptyMessage="No missing skill gaps recorded yet." />
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader subtitle="Latest ATS audit history">
+            <CardTitle>Recent Scans</CardTitle>
+          </CardHeader>
+          <CardBody padding="none">
+            <DataTable
+              columns={scanColumns}
+              data={recentScans}
+              pageSize={5}
+              emptyMessage="Run your first scan in Resume Scanner to see results here."
+            />
+          </CardBody>
+        </Card>
+      </div>
     </div>
   );
 }
