@@ -1,8 +1,10 @@
 ﻿import { useCallback, useEffect, useState } from 'react';
-import { Briefcase, Send, MessageSquare, Trophy, Plus, ExternalLink } from 'lucide-react';
-import { Badge, Button, DataTable, Select, Skeleton, StatCard, Tabs } from '../components/ui';
+import { Briefcase, Send, MessageSquare, Trophy, Plus, ExternalLink, Pencil, Trash2, Download } from 'lucide-react';
+import { Badge, Button, ConfirmDialog, DataTable, Select, Skeleton, StatCard, Tabs } from '../components/ui';
+import { ApplicationModal } from '../components/tracker/ApplicationModal';
 import { applicationsApi } from '../services';
 import { useToast } from '../hooks/useToast';
+import { downloadTextFile } from '../utils/exportReport';
 import { getScoreVariant } from '../utils/formatters';
 
 const STAGE_OPTIONS = [
@@ -19,6 +21,10 @@ export default function TrackerPage() {
   const [stats, setStats] = useState({ saved: 0, applied: 0, interviewing: 0, offer: 0, rejected: 0 });
   const [filterStatus, setFilterStatus] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState(null);
+  const [deleteItem, setDeleteItem] = useState(null);
 
   const loadTracker = useCallback(async () => {
     setLoading(true);
@@ -40,6 +46,26 @@ export default function TrackerPage() {
     loadTracker();
   }, [loadTracker]);
 
+  const handleSave = async (payload) => {
+    setSaving(true);
+    try {
+      if (editingItem) {
+        await applicationsApi.update(editingItem.id, payload);
+        notify({ variant: 'success', title: 'Application updated' });
+      } else {
+        await applicationsApi.create(payload);
+        notify({ variant: 'success', title: 'Application added' });
+      }
+      setModalOpen(false);
+      setEditingItem(null);
+      await loadTracker();
+    } catch (err) {
+      notify({ variant: 'error', title: 'Save failed', message: err.message });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleStatusChange = async (id, status) => {
     try {
       await applicationsApi.update(id, { status });
@@ -48,6 +74,26 @@ export default function TrackerPage() {
     } catch (err) {
       notify({ variant: 'error', title: 'Update failed', message: err.message });
     }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteItem) return;
+    try {
+      await applicationsApi.remove(deleteItem.id);
+      notify({ variant: 'info', title: 'Application removed' });
+      setDeleteItem(null);
+      await loadTracker();
+    } catch (err) {
+      notify({ variant: 'error', title: 'Delete failed', message: err.message });
+    }
+  };
+
+  const handleExportCsv = () => {
+    const header = 'Company,Role,Stage,ATS Score,Salary Range,URL\n';
+    const rows = applications
+      .map((a) => [a.company, a.roleTitle, a.status, a.atsScore ?? '', a.salaryRange, a.jobUrl].map((v) => `"${String(v || '').replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    downloadTextFile('job-applications.csv', header + rows, 'text/csv;charset=utf-8');
   };
 
   if (loading) return <Skeleton className="h-72 w-full" />;
@@ -90,6 +136,33 @@ export default function TrackerPage() {
         </div>
       ),
     },
+    {
+      key: 'actions',
+      label: 'Actions',
+      render: (r) => (
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label={`Edit ${r.company}`}
+            onClick={() => {
+              setEditingItem(r);
+              setModalOpen(true);
+            }}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-brand-600"
+          >
+            <Pencil className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            aria-label={`Delete ${r.company}`}
+            onClick={() => setDeleteItem(r)}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      ),
+    },
   ];
 
   return (
@@ -101,7 +174,22 @@ export default function TrackerPage() {
             Track target roles, ATS readiness scores, and interview stages in one pipeline.
           </p>
         </div>
-        <Button leftIcon={Plus}>Add Application</Button>
+        <div className="flex items-center gap-2">
+          {applications.length ? (
+            <Button variant="outline" size="sm" leftIcon={Download} onClick={handleExportCsv}>
+              Export CSV
+            </Button>
+          ) : null}
+          <Button
+            leftIcon={Plus}
+            onClick={() => {
+              setEditingItem(null);
+              setModalOpen(true);
+            }}
+          >
+            Add Application
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -128,6 +216,26 @@ export default function TrackerPage() {
         columns={columns}
         data={applications}
         emptyMessage="No applications in this stage yet. Click Add Application to start tracking."
+      />
+
+      <ApplicationModal
+        isOpen={modalOpen}
+        onClose={() => {
+          setModalOpen(false);
+          setEditingItem(null);
+        }}
+        initialData={editingItem}
+        onSubmit={handleSave}
+        loading={saving}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteItem)}
+        onClose={() => setDeleteItem(null)}
+        onConfirm={handleDelete}
+        title="Delete Application"
+        message={`Remove "${deleteItem?.roleTitle}" at "${deleteItem?.company}" from your tracker?`}
+        confirmLabel="Remove"
       />
     </div>
   );
