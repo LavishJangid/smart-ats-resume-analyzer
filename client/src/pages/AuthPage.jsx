@@ -1,11 +1,16 @@
 ﻿import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Mail, Lock, User, Briefcase } from 'lucide-react';
 import { Alert, Button, Card, CardBody, CardHeader, CardTitle, Input, Tabs } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
+import { ROUTES } from '../constants/routes';
 import { isValidEmail } from '../utils/validators';
 
 export default function AuthPage() {
+  const navigate = useNavigate();
   const { login, register } = useAuth();
+  const { notify } = useToast();
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', password: '', targetRole: '' });
   const [errors, setErrors] = useState({});
@@ -27,11 +32,16 @@ export default function AuthPage() {
     if (!validate()) return;
     setSubmitting(true);
     try {
-      if (mode === 'login') {
-        await login({ email: form.email, password: form.password });
-      } else {
-        await register(form);
-      }
+      const user =
+        mode === 'login'
+          ? await login({ email: form.email, password: form.password })
+          : await register(form);
+      notify({
+        variant: 'success',
+        title: mode === 'login' ? 'Welcome back' : 'Account created',
+        message: `Signed in as ${user.name}`,
+      });
+      navigate(ROUTES.DASHBOARD);
     } catch (err) {
       setApiError(err.message);
     } finally {
