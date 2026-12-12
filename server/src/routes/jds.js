@@ -52,4 +52,38 @@ router.post('/', (req, res, next) => {
   }
 });
 
+router.put('/:id', (req, res, next) => {
+  try {
+    const id = parsePositiveInt(req.params.id, 'job description id');
+    const userId = req.user?.id ?? null;
+    const existing = jdModel.findById(id, userId);
+    if (!existing) throw new NotFoundError('Job description not found');
+
+    const rawText = req.body.rawText !== undefined ? sanitizeText(req.body.rawText, 100000) : existing.rawText;
+    const extractedSkills = extractSkillsFromText(rawText);
+
+    const jd = jdModel.update(id, userId, {
+      title: req.body.title !== undefined ? sanitizeText(req.body.title, 200) : existing.title,
+      company: req.body.company !== undefined ? sanitizeText(req.body.company, 150) : existing.company,
+      location: req.body.location !== undefined ? sanitizeText(req.body.location, 150) : existing.location,
+      rawText,
+      extractedSkills,
+    });
+    res.json({ jobDescription: jd });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/:id', (req, res, next) => {
+  try {
+    const id = parsePositiveInt(req.params.id, 'job description id');
+    const removed = jdModel.remove(id, req.user?.id ?? null);
+    if (!removed) throw new NotFoundError('Job description not found');
+    res.json({ deleted: true, id });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;
