@@ -1,7 +1,7 @@
 ﻿import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Mail, Lock, User, Briefcase } from 'lucide-react';
-import { Alert, Button, Card, CardBody, CardHeader, CardTitle, Input, Tabs } from '../components/ui';
+import { Mail, Lock, User, Briefcase, ArrowRight } from 'lucide-react';
+import { Alert, Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Input, Tabs } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { ROUTES } from '../constants/routes';
@@ -112,6 +112,17 @@ export default function AuthPage() {
             </Button>
           </form>
         </CardBody>
+        <CardFooter className="flex items-center justify-between">
+          <span className="text-xs text-slate-500 dark:text-slate-400">Prefer to explore first?</span>
+          <Button
+            variant="ghost"
+            size="sm"
+            rightIcon={ArrowRight}
+            onClick={() => navigate(ROUTES.DASHBOARD)}
+          >
+            Continue as Guest
+          </Button>
+        </CardFooter>
       </Card>
     </div>
   );
