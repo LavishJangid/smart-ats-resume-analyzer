@@ -1,8 +1,12 @@
 ﻿import { useEffect, useState } from 'react';
-import { Card, CardBody, CardHeader, CardTitle, FileDropzone, Input, Select, Textarea } from '../components/ui';
-import { jdsApi, resumesApi } from '../services';
+import { Sparkles } from 'lucide-react';
+import { Button, Card, CardBody, CardHeader, CardTitle, FileDropzone, Input, Select, Textarea } from '../components/ui';
+import { jdsApi, resumesApi, scansApi } from '../services';
+import { useToast } from '../hooks/useToast';
+import { validateScanInputs } from '../utils/validators';
 
 export default function ScannerPage() {
+  const { notify } = useToast();
   const [resumeTitle, setResumeTitle] = useState('My Target Resume');
   const [resumeText, setResumeText] = useState('');
   const [fileName, setFileName] = useState('');
@@ -11,6 +15,9 @@ export default function ScannerPage() {
   const [jdText, setJdText] = useState('');
   const [savedResumes, setSavedResumes] = useState([]);
   const [savedJds, setSavedJds] = useState([]);
+  const [errors, setErrors] = useState({});
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analysis, setAnalysis] = useState(null);
 
   useEffect(() => {
     Promise.all([resumesApi.list(), jdsApi.list()])
@@ -21,9 +28,49 @@ export default function ScannerPage() {
       .catch(() => {});
   }, []);
 
+  const handleAnalyze = async () => {
+    const nextErrors = validateScanInputs({ resumeText, jdText });
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+
+    setAnalyzing(true);
+    try {
+      const res = await scansApi.analyze({
+        resumeTitle,
+        resumeText,
+        jdTitle,
+        jdText,
+        fileType,
+        save: true,
+      });
+      setAnalysis(res.analysis);
+      notify({
+        variant: 'success',
+        title: 'ATS Scan Complete',
+        message: `Overall compatibility score: ${res.analysis.overallScore}%`,
+      });
+    } catch (err) {
+      notify({ variant: 'error', title: 'Analysis failed', message: err.message });
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 no-print">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Smart ATS Resume Scanner</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Analyze keyword coverage, action verb density, and ATS formatting safety.
+          </p>
+        </div>
+        <Button leftIcon={Sparkles} loading={analyzing} onClick={handleAnalyze}>
+          Run ATS Analysis
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 no-print">
         <Card>
           <CardHeader subtitle="Paste your resume or upload .txt, .md, or .json">
             <CardTitle>Resume Input</CardTitle>
@@ -64,6 +111,7 @@ export default function ScannerPage() {
               rows={9}
               showCount
               value={resumeText}
+              error={errors.resumeText}
               onChange={(e) => setResumeText(e.target.value)}
               placeholder="Paste your plain-text, Markdown, or JSON resume..."
             />
@@ -99,13 +147,14 @@ export default function ScannerPage() {
               rows={12}
               showCount
               value={jdText}
+              error={errors.jdText}
               onChange={(e) => setJdText(e.target.value)}
               placeholder="Paste full job description, requirements, and preferred skills..."
             />
           </CardBody>
         </Card>
       </div>
-      <span className="hidden">{fileType}</span>
+      {analysis ? <div className="text-xs text-slate-400">Score: {analysis.overallScore}%</div> : null}
     </div>
   );
 }
