@@ -1,9 +1,21 @@
 ﻿import { useCallback, useEffect, useState } from 'react';
 import { Plus, Trash2, GitCompare } from 'lucide-react';
-import { Badge, Button, Card, CardBody, CardHeader, CardTitle, EmptyState, Skeleton } from '../components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  CardTitle,
+  ComparisonTable,
+  EmptyState,
+  ScoreGauge,
+  Skeleton,
+  Tabs,
+} from '../components/ui';
 import { ResumeFormModal } from '../components/matcher/ResumeFormModal';
 import { JdFormModal } from '../components/matcher/JdFormModal';
-import { jdsApi, resumesApi } from '../services';
+import { jdsApi, resumesApi, scansApi } from '../services';
 import { useToast } from '../hooks/useToast';
 
 export default function MatcherPage() {
@@ -14,6 +26,9 @@ export default function MatcherPage() {
   const [selectedJdId, setSelectedJdId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [comparing, setComparing] = useState(false);
+  const [matchResult, setMatchResult] = useState(null);
+  const [filter, setFilter] = useState('all');
   const [resumeModalOpen, setResumeModalOpen] = useState(false);
   const [jdModalOpen, setJdModalOpen] = useState(false);
 
@@ -66,12 +81,49 @@ export default function MatcherPage() {
     }
   };
 
-  if (loading) {
-    return <Skeleton className="h-72 w-full" />;
-  }
+  const handleRunComparison = async () => {
+    const resume = resumes.find((r) => r.id === selectedResumeId);
+    const jd = jds.find((j) => j.id === selectedJdId);
+    if (!resume || !jd) {
+      notify({ variant: 'warning', title: 'Select both items', message: 'Choose a resume and a job description first.' });
+      return;
+    }
+    setComparing(true);
+    try {
+      const res = await scansApi.analyze({
+        resumeId: resume.id,
+        jdId: jd.id,
+        resumeTitle: resume.title,
+        jdTitle: jd.title,
+        resumeText: resume.rawText,
+        jdText: jd.rawText,
+        fileType: resume.fileType,
+        save: true,
+      });
+      setMatchResult(res.analysis);
+    } catch (err) {
+      notify({ variant: 'error', title: 'Comparison failed', message: err.message });
+    } finally {
+      setComparing(false);
+    }
+  };
+
+  if (loading) return <Skeleton className="h-72 w-full" />;
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">JD Matrix Matcher</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Select any saved resume and job description to compare skill and keyword coverage.
+          </p>
+        </div>
+        <Button leftIcon={GitCompare} loading={comparing} onClick={handleRunComparison} disabled={!selectedResumeId || !selectedJdId}>
+          Compare Selected Pair
+        </Button>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader
@@ -142,9 +194,43 @@ export default function MatcherPage() {
         </Card>
       </div>
 
+      {matchResult ? (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Card>
+            <CardHeader subtitle="Pairwise match score">
+              <CardTitle>Match Score</CardTitle>
+            </CardHeader>
+            <CardBody className="flex justify-center py-8">
+              <ScoreGauge score={matchResult.overallScore} />
+            </CardBody>
+          </Card>
+          <Card className="lg:col-span-2">
+            <CardHeader
+              subtitle="Skill & keyword matrix"
+              action={
+                <Tabs
+                  activeTab={filter}
+                  onChange={setFilter}
+                  tabs={[
+                    { id: 'all', label: 'All' },
+                    { id: 'matched', label: 'Matched' },
+                    { id: 'missing', label: 'Missing' },
+                  ]}
+                />
+              }
+            >
+              <CardTitle>Comparison Matrix</CardTitle>
+            </CardHeader>
+            <CardBody>
+              <ComparisonTable rows={matchResult.comparisonRows || []} filter={filter} />
+            </CardBody>
+          </Card>
+        </div>
+      ) : null}
+
       <ResumeFormModal isOpen={resumeModalOpen} onClose={() => setResumeModalOpen(false)} onSubmit={handleCreateResume} loading={saving} />
       <JdFormModal isOpen={jdModalOpen} onClose={() => setJdModalOpen(false)} onSubmit={handleCreateJd} loading={saving} />
-      <span className="hidden"><Trash2 /><GitCompare /></span>
+      <span className="hidden"><Trash2 /></span>
     </div>
   );
 }
