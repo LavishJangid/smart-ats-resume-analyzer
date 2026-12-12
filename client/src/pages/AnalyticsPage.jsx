@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useState } from 'react';
-import { Eye, Trash2 } from 'lucide-react';
+import { Download, Eye, Printer, Trash2 } from 'lucide-react';
 import {
   Alert,
   Badge,
@@ -10,11 +10,14 @@ import {
   CardHeader,
   CardTitle,
   DataTable,
+  Modal,
   Skeleton,
   TrendChart,
 } from '../components/ui';
+import { ScanReportView } from '../components/scanner/ScanReportView';
 import { analyticsApi, scansApi } from '../services';
 import { useToast } from '../hooks/useToast';
+import { buildMarkdownReport, downloadTextFile, triggerPdfPrint } from '../utils/exportReport';
 import { formatDate, getScoreVariant } from '../utils/formatters';
 
 export default function AnalyticsPage() {
@@ -25,6 +28,7 @@ export default function AnalyticsPage() {
   const [scans, setScans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [selectedScan, setSelectedScan] = useState(null);
 
   const loadAnalytics = useCallback(async () => {
     setLoading(true);
@@ -99,7 +103,7 @@ export default function AnalyticsPage() {
       label: 'Actions',
       render: (r) => (
         <div className="flex items-center gap-1.5">
-          <Button variant="ghost" size="sm" leftIcon={Eye} onClick={() => notify({ title: r.resumeTitle, message: `Score: ${r.overallScore}%` })}>
+          <Button variant="ghost" size="sm" leftIcon={Eye} onClick={() => setSelectedScan(r)}>
             Inspect
           </Button>
           <button
@@ -165,6 +169,53 @@ export default function AnalyticsPage() {
           <DataTable columns={columns} data={scans} pageSize={8} emptyMessage="No scans saved yet." />
         </CardBody>
       </Card>
+
+      <Modal
+        isOpen={Boolean(selectedScan)}
+        onClose={() => setSelectedScan(null)}
+        title={selectedScan ? `${selectedScan.resumeTitle} — Audit Report` : 'Audit Report'}
+        subtitle={selectedScan?.jdTitle}
+        size="xl"
+        footer={
+          selectedScan ? (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={Download}
+                onClick={() => {
+                  const md = buildMarkdownReport(selectedScan);
+                  downloadTextFile(`ats-scan-${selectedScan.id}.md`, md);
+                }}
+              >
+                Export .MD
+              </Button>
+              <Button variant="outline" size="sm" leftIcon={Printer} onClick={triggerPdfPrint}>
+                Print PDF
+              </Button>
+              <Button size="sm" onClick={() => setSelectedScan(null)}>Close</Button>
+            </>
+          ) : null
+        }
+      >
+        {selectedScan ? (
+          <ScanReportView
+            analysis={{
+              ...selectedScan,
+              breakdown: {
+                keywordScore: selectedScan.keywordScore,
+                actionVerbScore: selectedScan.actionVerbScore,
+                metricsScore: selectedScan.metrics?.quantifiableCount ? Math.min(100, selectedScan.metrics.quantifiableCount * 17) : 50,
+                sectionScore: selectedScan.sectionScore,
+                formattingScore: selectedScan.formattingScore,
+                readabilityScore: selectedScan.readabilityScore,
+              },
+            }}
+            resumeTitle={selectedScan.resumeTitle}
+            jdTitle={selectedScan.jdTitle}
+          />
+        ) : null}
+      </Modal>
     </div>
   );
 }
