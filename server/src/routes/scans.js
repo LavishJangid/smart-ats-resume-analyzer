@@ -1,12 +1,34 @@
 ﻿import { Router } from 'express';
 import { optionalAuth } from '../middleware/auth.js';
-import { requireFields } from '../middleware/validate.js';
+import { parsePositiveInt, requireFields } from '../middleware/validate.js';
 import { evaluateAtsCompatibility } from '../nlp/atsScoringEngine.js';
 import { scanModel } from '../models/scanModel.js';
+import { NotFoundError } from '../utils/errors.js';
 import { sanitizeText } from '../utils/sanitizers.js';
 
 const router = Router();
 router.use(optionalAuth);
+
+router.get('/', (req, res, next) => {
+  try {
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
+    const scans = scanModel.listByUser(req.user?.id ?? null, limit);
+    res.json({ scans });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/:id', (req, res, next) => {
+  try {
+    const id = parsePositiveInt(req.params.id, 'scan id');
+    const scan = scanModel.findById(id, req.user?.id ?? null);
+    if (!scan) throw new NotFoundError('Scan record not found');
+    res.json({ scan });
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.post('/analyze', (req, res, next) => {
   try {
@@ -33,6 +55,17 @@ router.post('/analyze', (req, res, next) => {
     }
 
     res.status(201).json({ analysis, scan });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/:id', (req, res, next) => {
+  try {
+    const id = parsePositiveInt(req.params.id, 'scan id');
+    const removed = scanModel.remove(id, req.user?.id ?? null);
+    if (!removed) throw new NotFoundError('Scan record not found');
+    res.json({ deleted: true, id });
   } catch (err) {
     next(err);
   }
