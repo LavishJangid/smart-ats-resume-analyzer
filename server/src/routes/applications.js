@@ -1,8 +1,8 @@
 ﻿import { Router } from 'express';
 import { optionalAuth } from '../middleware/auth.js';
-import { requireFields } from '../middleware/validate.js';
+import { parsePositiveInt, requireFields } from '../middleware/validate.js';
 import { applicationModel } from '../models/applicationModel.js';
-import { ValidationError } from '../utils/errors.js';
+import { NotFoundError, ValidationError } from '../utils/errors.js';
 import { sanitizeText } from '../utils/sanitizers.js';
 
 const VALID_STATUSES = new Set(['saved', 'applied', 'interviewing', 'offer', 'rejected']);
@@ -47,6 +47,44 @@ router.post('/', (req, res, next) => {
       appliedAt: sanitizeText(req.body.appliedAt || '', 40),
     });
     res.status(201).json({ application });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/:id', (req, res, next) => {
+  try {
+    const id = parsePositiveInt(req.params.id, 'application id');
+    const userId = req.user?.id ?? null;
+    const existing = applicationModel.findById(id, userId);
+    if (!existing) throw new NotFoundError('Job application not found');
+
+    if (req.body.status !== undefined && !VALID_STATUSES.has(req.body.status)) {
+      throw new ValidationError(`Invalid application status: ${req.body.status}`);
+    }
+
+    const application = applicationModel.update(id, userId, {
+      company: req.body.company !== undefined ? sanitizeText(req.body.company, 150) : null,
+      roleTitle: req.body.roleTitle !== undefined ? sanitizeText(req.body.roleTitle, 150) : null,
+      status: req.body.status ?? null,
+      atsScore: req.body.atsScore ?? null,
+      salaryRange: req.body.salaryRange !== undefined ? sanitizeText(req.body.salaryRange, 80) : null,
+      jobUrl: req.body.jobUrl !== undefined ? sanitizeText(req.body.jobUrl, 500) : null,
+      notes: req.body.notes !== undefined ? sanitizeText(req.body.notes, 5000) : null,
+      appliedAt: req.body.appliedAt !== undefined ? sanitizeText(req.body.appliedAt, 40) : null,
+    });
+    res.json({ application });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/:id', (req, res, next) => {
+  try {
+    const id = parsePositiveInt(req.params.id, 'application id');
+    const removed = applicationModel.remove(id, req.user?.id ?? null);
+    if (!removed) throw new NotFoundError('Job application not found');
+    res.json({ deleted: true, id });
   } catch (err) {
     next(err);
   }
