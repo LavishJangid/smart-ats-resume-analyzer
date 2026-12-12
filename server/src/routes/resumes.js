@@ -9,6 +9,18 @@ import { sanitizeText } from '../utils/sanitizers.js';
 const router = Router();
 router.use(optionalAuth);
 
+router.post('/parse', (req, res, next) => {
+  try {
+    requireFields(req.body, ['rawText']);
+    const rawText = sanitizeText(req.body.rawText, 100000);
+    const fileType = sanitizeText(req.body.fileType || 'text', 20);
+    const parsed = parseResumePayload(rawText, fileType);
+    res.json({ parsed });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/', (req, res, next) => {
   try {
     const items = resumeModel.listByUser(req.user?.id ?? null);
