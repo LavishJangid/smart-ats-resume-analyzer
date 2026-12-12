@@ -1,8 +1,26 @@
 ﻿import { useState } from 'react';
-import { Card, CardBody, CardHeader, CardTitle, Tabs } from '../components/ui';
+import { Mail, Lock, User, Briefcase } from 'lucide-react';
+import { Button, Card, CardBody, CardHeader, CardTitle, Input, Tabs } from '../components/ui';
+import { isValidEmail } from '../utils/validators';
 
 export default function AuthPage() {
   const [mode, setMode] = useState('login');
+  const [form, setForm] = useState({ name: '', email: '', password: '', targetRole: '' });
+  const [errors, setErrors] = useState({});
+
+  const validate = () => {
+    const next = {};
+    if (mode === 'register' && !form.name.trim()) next.name = 'Full name is required.';
+    if (!isValidEmail(form.email)) next.email = 'Enter a valid email address.';
+    if (form.password.length < 6) next.password = 'Password must be at least 6 characters.';
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    validate();
+  };
 
   return (
     <div className="max-w-md mx-auto py-8">
@@ -13,15 +31,57 @@ export default function AuthPage() {
         <CardBody className="space-y-5">
           <Tabs
             activeTab={mode}
-            onChange={setMode}
+            onChange={(val) => {
+              setMode(val);
+              setErrors({});
+            }}
             tabs={[
               { id: 'login', label: 'Sign In' },
               { id: 'register', label: 'Create Account' },
             ]}
           />
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            {mode === 'login' ? 'Enter your credentials.' : 'Create your workspace account.'}
-          </p>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === 'register' ? (
+              <>
+                <Input
+                  label="Full Name"
+                  leftIcon={User}
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  error={errors.name}
+                  placeholder="Alex Mercer"
+                />
+                <Input
+                  label="Target Role"
+                  leftIcon={Briefcase}
+                  value={form.targetRole}
+                  onChange={(e) => setForm({ ...form, targetRole: e.target.value })}
+                  placeholder="Senior Full-Stack Engineer"
+                />
+              </>
+            ) : null}
+            <Input
+              label="Email Address"
+              type="email"
+              leftIcon={Mail}
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              error={errors.email}
+              placeholder="alex@example.com"
+            />
+            <Input
+              label="Password"
+              type="password"
+              leftIcon={Lock}
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              error={errors.password}
+              placeholder="••••••••"
+            />
+            <Button type="submit" fullWidth>
+              {mode === 'login' ? 'Sign In' : 'Create Account'}
+            </Button>
+          </form>
         </CardBody>
       </Card>
     </div>
