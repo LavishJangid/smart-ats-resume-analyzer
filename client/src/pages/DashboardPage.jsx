@@ -2,6 +2,7 @@
 import { FileSearch, Award, Briefcase, TrendingUp } from 'lucide-react';
 import {
   Alert,
+  BarChart,
   Card,
   CardBody,
   CardHeader,
@@ -61,6 +62,12 @@ export default function DashboardPage() {
 
   const appStats = overview?.applicationStats || {};
   const activeApps = (appStats.applied || 0) + (appStats.interviewing || 0) + (appStats.offer || 0);
+  const gapBars = (skillGaps.topMissing || []).slice(0, 6).map((item) => ({
+    label: item.skill,
+    value: item.count,
+    valueLabel: `${item.count} scans`,
+    tone: 'danger',
+  }));
 
   return (
     <div className="space-y-6">
@@ -117,7 +124,15 @@ export default function DashboardPage() {
           </CardBody>
         </Card>
       </div>
-      <div className="hidden">{skillGaps.topMissing.length}</div>
+
+      <Card>
+        <CardHeader subtitle="Most frequently missing skills across your job descriptions">
+          <CardTitle>Top Skill Gaps</CardTitle>
+        </CardHeader>
+        <CardBody>
+          <BarChart items={gapBars} emptyMessage="No missing skill gaps recorded yet." />
+        </CardBody>
+      </Card>
     </div>
   );
 }
