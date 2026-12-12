@@ -84,4 +84,21 @@ export const scanModel = {
       .run(id, userId);
     return info.changes > 0;
   },
+
+  getScoreDistribution(userId = null) {
+    const row = getDb()
+      .prepare(
+        `SELECT
+          SUM(CASE WHEN overall_score >= 80 THEN 1 ELSE 0 END) AS strong,
+          SUM(CASE WHEN overall_score >= 60 AND overall_score < 80 THEN 1 ELSE 0 END) AS moderate,
+          SUM(CASE WHEN overall_score < 60 THEN 1 ELSE 0 END) AS low
+        FROM scans WHERE user_id IS ?`
+      )
+      .get(userId);
+    return {
+      strong: row?.strong || 0,
+      moderate: row?.moderate || 0,
+      low: row?.low || 0,
+    };
+  },
 };
