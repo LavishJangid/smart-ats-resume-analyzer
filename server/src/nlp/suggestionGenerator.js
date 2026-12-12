@@ -39,7 +39,7 @@
       priority: 'high',
       category: 'Quantifiable Impact',
       title: 'Quantify achievements with numbers',
-      description: 'Add measurable outcomes (e.g., latency reduced by 40%, served 50k+ users, saved \$120K) to stand out in ATS and recruiter reviews.',
+      description: 'Add measurable outcomes (e.g., latency reduced by 40%, served 50k+ users, saved $120K) to stand out in ATS and recruiter reviews.',
     });
   }
 
