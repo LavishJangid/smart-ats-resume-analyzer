@@ -2,6 +2,7 @@
 import { optionalAuth } from '../middleware/auth.js';
 import { parsePositiveInt, requireFields } from '../middleware/validate.js';
 import { evaluateAtsCompatibility } from '../nlp/atsScoringEngine.js';
+import { formatScanAsMarkdown } from '../nlp/reportExporter.js';
 import { scanModel } from '../models/scanModel.js';
 import { NotFoundError } from '../utils/errors.js';
 import { sanitizeText } from '../utils/sanitizers.js';
@@ -25,6 +26,20 @@ router.get('/:id', (req, res, next) => {
     const scan = scanModel.findById(id, req.user?.id ?? null);
     if (!scan) throw new NotFoundError('Scan record not found');
     res.json({ scan });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/:id/export', (req, res, next) => {
+  try {
+    const id = parsePositiveInt(req.params.id, 'scan id');
+    const scan = scanModel.findById(id, req.user?.id ?? null);
+    if (!scan) throw new NotFoundError('Scan record not found');
+    const markdown = formatScanAsMarkdown(scan);
+    res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="ats-report-${id}.md"`);
+    res.send(markdown);
   } catch (err) {
     next(err);
   }
