@@ -1,8 +1,24 @@
 ﻿import { useCallback, useEffect, useState } from 'react';
-import { Alert, BarChart, Card, CardBody, CardHeader, CardTitle, Skeleton, TrendChart } from '../components/ui';
+import { Eye, Trash2 } from 'lucide-react';
+import {
+  Alert,
+  Badge,
+  BarChart,
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  CardTitle,
+  DataTable,
+  Skeleton,
+  TrendChart,
+} from '../components/ui';
 import { analyticsApi, scansApi } from '../services';
+import { useToast } from '../hooks/useToast';
+import { formatDate, getScoreVariant } from '../utils/formatters';
 
 export default function AnalyticsPage() {
+  const { notify } = useToast();
   const [trends, setTrends] = useState([]);
   const [distribution, setDistribution] = useState({ strong: 0, moderate: 0, low: 0 });
   const [skillGaps, setSkillGaps] = useState({ topMissing: [], topMatched: [] });
@@ -35,6 +51,16 @@ export default function AnalyticsPage() {
     loadAnalytics();
   }, [loadAnalytics]);
 
+  const handleDeleteScan = async (id) => {
+    try {
+      await scansApi.remove(id);
+      notify({ variant: 'info', title: 'Scan deleted' });
+      await loadAnalytics();
+    } catch (err) {
+      notify({ variant: 'error', title: 'Delete failed', message: err.message });
+    }
+  };
+
   if (loading) return <Skeleton className="h-80 w-full" />;
 
   const distBars = [
@@ -56,6 +82,38 @@ export default function AnalyticsPage() {
     valueLabel: `${s.count}×`,
     tone: 'success',
   }));
+
+  const columns = [
+    { key: 'resumeTitle', label: 'Resume', sortable: true },
+    { key: 'jdTitle', label: 'Job Description', sortable: true },
+    {
+      key: 'overallScore',
+      label: 'Overall',
+      sortable: true,
+      render: (r) => <Badge variant={getScoreVariant(r.overallScore)} dot>{r.overallScore}%</Badge>,
+    },
+    { key: 'keywordScore', label: 'Keywords', sortable: true, render: (r) => <span className="font-mono text-xs">{r.keywordScore}%</span> },
+    { key: 'createdAt', label: 'Date', render: (r) => <span className="text-xs text-slate-500">{formatDate(r.createdAt)}</span> },
+    {
+      key: 'actions',
+      label: 'Actions',
+      render: (r) => (
+        <div className="flex items-center gap-1.5">
+          <Button variant="ghost" size="sm" leftIcon={Eye} onClick={() => notify({ title: r.resumeTitle, message: `Score: ${r.overallScore}%` })}>
+            Inspect
+          </Button>
+          <button
+            type="button"
+            aria-label={`Delete scan ${r.id}`}
+            onClick={() => handleDeleteScan(r.id)}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -99,7 +157,14 @@ export default function AnalyticsPage() {
         </Card>
       </div>
 
-      <div className="hidden">{scans.length}</div>
+      <Card>
+        <CardHeader subtitle={`${scans.length} saved audit records`}>
+          <CardTitle>Historical Scan Log</CardTitle>
+        </CardHeader>
+        <CardBody padding="none">
+          <DataTable columns={columns} data={scans} pageSize={8} emptyMessage="No scans saved yet." />
+        </CardBody>
+      </Card>
     </div>
   );
 }
