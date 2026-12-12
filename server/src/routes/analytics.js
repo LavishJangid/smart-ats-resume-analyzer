@@ -90,4 +90,13 @@ router.get('/skill-gaps', (req, res, next) => {
   }
 });
 
+router.get('/distribution', (req, res, next) => {
+  try {
+    const distribution = scanModel.getScoreDistribution(req.user?.id ?? null);
+    res.json({ distribution });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;
