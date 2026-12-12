@@ -3,9 +3,15 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import { env } from './config/env.js';
-import healthRoutes from './routes/health.js';
+import { getDb } from './db/database.js';
+import { runMigrations } from './db/migrate.js';
+import apiRouter from './routes/index.js';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
-export function createApp() {
+export function createApp({ dbPath } = {}) {
+  const db = getDb(dbPath);
+  runMigrations(db);
+
   const app = express();
 
   app.use(helmet());
@@ -20,7 +26,9 @@ export function createApp() {
     app.use(morgan('dev'));
   }
 
-  app.use('/api/health', healthRoutes);
+  app.use('/api', apiRouter);
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return app;
 }
