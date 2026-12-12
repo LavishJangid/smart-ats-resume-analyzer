@@ -1,8 +1,17 @@
 ﻿import { useCallback, useEffect, useState } from 'react';
-import { Briefcase, Send, MessageSquare, Trophy, Plus } from 'lucide-react';
-import { Button, Skeleton, StatCard, Tabs } from '../components/ui';
+import { Briefcase, Send, MessageSquare, Trophy, Plus, ExternalLink } from 'lucide-react';
+import { Badge, Button, DataTable, Select, Skeleton, StatCard, Tabs } from '../components/ui';
 import { applicationsApi } from '../services';
 import { useToast } from '../hooks/useToast';
+import { getScoreVariant } from '../utils/formatters';
+
+const STAGE_OPTIONS = [
+  { value: 'saved', label: 'Saved' },
+  { value: 'applied', label: 'Applied' },
+  { value: 'interviewing', label: 'Interviewing' },
+  { value: 'offer', label: 'Offer' },
+  { value: 'rejected', label: 'Rejected' },
+];
 
 export default function TrackerPage() {
   const { notify } = useToast();
@@ -31,7 +40,57 @@ export default function TrackerPage() {
     loadTracker();
   }, [loadTracker]);
 
+  const handleStatusChange = async (id, status) => {
+    try {
+      await applicationsApi.update(id, { status });
+      notify({ variant: 'success', title: 'Stage updated', message: `Moved to ${status}.` });
+      await loadTracker();
+    } catch (err) {
+      notify({ variant: 'error', title: 'Update failed', message: err.message });
+    }
+  };
+
   if (loading) return <Skeleton className="h-72 w-full" />;
+
+  const columns = [
+    { key: 'company', label: 'Company', sortable: true },
+    {
+      key: 'roleTitle',
+      label: 'Role',
+      sortable: true,
+      render: (r) => (
+        <div className="flex items-center gap-1.5">
+          <span className="font-medium">{r.roleTitle}</span>
+          {r.jobUrl ? (
+            <a href={r.jobUrl} target="_blank" rel="noreferrer" className="text-brand-600 hover:text-brand-500">
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: 'atsScore',
+      label: 'ATS Score',
+      sortable: true,
+      render: (r) =>
+        r.atsScore !== null ? (
+          <Badge variant={getScoreVariant(r.atsScore)} dot>{r.atsScore}%</Badge>
+        ) : (
+          <span className="text-xs text-slate-400">—</span>
+        ),
+    },
+    { key: 'salaryRange', label: 'Compensation', render: (r) => r.salaryRange || '—' },
+    {
+      key: 'status',
+      label: 'Stage',
+      render: (r) => (
+        <div className="w-36">
+          <Select value={r.status} options={STAGE_OPTIONS} onChange={(e) => handleStatusChange(r.id, e.target.value)} />
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -64,7 +123,12 @@ export default function TrackerPage() {
           { id: 'rejected', label: 'Rejected', count: stats.rejected },
         ]}
       />
-      <div className="text-xs text-slate-400">Showing {applications.length} applications.</div>
+
+      <DataTable
+        columns={columns}
+        data={applications}
+        emptyMessage="No applications in this stage yet. Click Add Application to start tracking."
+      />
     </div>
   );
 }
