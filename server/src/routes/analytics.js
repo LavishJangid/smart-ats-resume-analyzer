@@ -39,4 +39,24 @@ router.get('/overview', (req, res, next) => {
   }
 });
 
+router.get('/trends', (req, res, next) => {
+  try {
+    const userId = req.user?.id ?? null;
+    const scans = scanModel.listByUser(userId, 30).reverse();
+    const trends = scans.map((s, idx) => ({
+      id: s.id,
+      label: `#${idx + 1}`,
+      tooltip: `${s.resumeTitle} vs ${s.jdTitle}`,
+      value: s.overallScore,
+      keywordScore: s.keywordScore,
+      actionVerbScore: s.actionVerbScore,
+      formattingScore: s.formattingScore,
+      createdAt: s.createdAt,
+    }));
+    res.json({ trends });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;
