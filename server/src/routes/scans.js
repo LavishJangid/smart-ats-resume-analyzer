@@ -2,6 +2,7 @@
 import { optionalAuth } from '../middleware/auth.js';
 import { parsePositiveInt, requireFields } from '../middleware/validate.js';
 import { evaluateAtsCompatibility } from '../nlp/atsScoringEngine.js';
+import { extractKeywords } from '../nlp/keywordExtractor.js';
 import { formatScanAsMarkdown } from '../nlp/reportExporter.js';
 import { scanModel } from '../models/scanModel.js';
 import { NotFoundError } from '../utils/errors.js';
@@ -40,6 +41,18 @@ router.get('/:id/export', (req, res, next) => {
     res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="ats-report-${id}.md"`);
     res.send(markdown);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/extract-keywords', (req, res, next) => {
+  try {
+    requireFields(req.body, ['text']);
+    const text = sanitizeText(req.body.text, 100000);
+    const limit = Math.min(50, Math.max(5, Number(req.body.limit) || 25));
+    const keywords = extractKeywords(text, limit);
+    res.json(keywords);
   } catch (err) {
     next(err);
   }
