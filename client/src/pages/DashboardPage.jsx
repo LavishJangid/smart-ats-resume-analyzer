@@ -1,6 +1,16 @@
 ﻿import { useCallback, useEffect, useState } from 'react';
 import { FileSearch, Award, Briefcase, TrendingUp } from 'lucide-react';
-import { Alert, Skeleton, StatCard } from '../components/ui';
+import {
+  Alert,
+  Card,
+  CardBody,
+  CardHeader,
+  CardTitle,
+  ScoreGauge,
+  Skeleton,
+  StatCard,
+  TrendChart,
+} from '../components/ui';
 import { analyticsApi, scansApi } from '../services';
 
 export default function DashboardPage() {
@@ -85,9 +95,29 @@ export default function DashboardPage() {
           helper={`${appStats.interviewing || 0} interviewing`}
         />
       </div>
-      <div className="text-xs text-slate-400">
-        Loaded {trends.length} trend points, {skillGaps.topMissing.length} gaps, {recentScans.length} recent scans.
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Card className="lg:col-span-2">
+          <CardHeader subtitle="Historical ATS score progression across recent scans">
+            <CardTitle>ATS Score Trend</CardTitle>
+          </CardHeader>
+          <CardBody>
+            <TrendChart points={trends} />
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader subtitle="Most recent resume compatibility check">
+            <CardTitle>Latest Scan Score</CardTitle>
+          </CardHeader>
+          <CardBody className="flex flex-col items-center justify-center py-8">
+            <ScoreGauge
+              score={overview?.latestScore ?? 0}
+              label={recentScans[0]?.jdTitle || 'No scans yet'}
+            />
+          </CardBody>
+        </Card>
       </div>
+      <div className="hidden">{skillGaps.topMissing.length}</div>
     </div>
   );
 }
