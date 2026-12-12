@@ -23,6 +23,19 @@ export function getDb(customPath) {
   return db;
 }
 
+export function withTransaction(fn) {
+  const db = getDb();
+  db.exec('BEGIN IMMEDIATE;');
+  try {
+    const result = fn(db);
+    db.exec('COMMIT;');
+    return result;
+  } catch (err) {
+    db.exec('ROLLBACK;');
+    throw err;
+  }
+}
+
 export function closeDb() {
   if (dbInstance) {
     dbInstance.close();
