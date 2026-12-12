@@ -58,4 +58,41 @@ router.post('/', (req, res, next) => {
   }
 });
 
+router.put('/:id', (req, res, next) => {
+  try {
+    const id = parsePositiveInt(req.params.id, 'resume id');
+    const userId = req.user?.id ?? null;
+    const existing = resumeModel.findById(id, userId);
+    if (!existing) throw new NotFoundError('Resume not found');
+
+    const nextText = req.body.rawText !== undefined ? sanitizeText(req.body.rawText, 100000) : existing.rawText;
+    const parsed = parseResumePayload(nextText, existing.fileType);
+    const resume = resumeModel.update(id, userId, {
+      title: req.body.title !== undefined ? sanitizeText(req.body.title, 200) : existing.title,
+      rawText: parsed.normalizedText,
+      parsed: {
+        skills: parsed.skills,
+        sections: parsed.sections,
+        contact: parsed.contact,
+        bulletCount: parsed.bulletCount,
+      },
+      wordCount: parsed.wordCount,
+    });
+    res.json({ resume });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/:id', (req, res, next) => {
+  try {
+    const id = parsePositiveInt(req.params.id, 'resume id');
+    const removed = resumeModel.remove(id, req.user?.id ?? null);
+    if (!removed) throw new NotFoundError('Resume not found');
+    res.json({ deleted: true, id });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;
