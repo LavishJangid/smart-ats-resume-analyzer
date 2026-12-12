@@ -59,4 +59,35 @@ router.get('/trends', (req, res, next) => {
   }
 });
 
+router.get('/skill-gaps', (req, res, next) => {
+  try {
+    const userId = req.user?.id ?? null;
+    const scans = scanModel.listByUser(userId, 50);
+    const missingMap = new Map();
+    const matchedMap = new Map();
+
+    for (const scan of scans) {
+      for (const item of scan.missingSkills || []) {
+        const key = item.skill;
+        const cur = missingMap.get(key) || { skill: key, category: item.category, count: 0 };
+        cur.count += 1;
+        missingMap.set(key, cur);
+      }
+      for (const item of scan.matchedSkills || []) {
+        const key = item.skill;
+        const cur = matchedMap.get(key) || { skill: key, category: item.category, count: 0 };
+        cur.count += 1;
+        matchedMap.set(key, cur);
+      }
+    }
+
+    const topMissing = [...missingMap.values()].sort((a, b) => b.count - a.count).slice(0, 12);
+    const topMatched = [...matchedMap.values()].sort((a, b) => b.count - a.count).slice(0, 12);
+
+    res.json({ topMissing, topMatched });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;
